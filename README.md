@@ -1,45 +1,32 @@
-# Process control and industrial networks
+# Siemens S7-1200 labs · Sorting and motion control
 
-**KBTU · 2026 · Five engineering reports**
+Two TIA Portal lab reports from Kazakh-British Technical University, 2026. The first follows a conveyor stop from a weight sensor to the operator panel. The second traces a stepper motor enable command through the PLC program and axis diagnostics.
 
-This collection covers two team projects on water pumping and two individual Siemens S7-1200 labs. The reports document how we moved from process diagrams to controller logic, operator screens and simulation tests.
-
-## Pumping systems
-
-| [Urban water supply](sis2.pdf) | [Single-pump control](Industrial%20Network/SIS2.pdf) |
+| [Practice 10 · Conveyor sorting](Practice_10.pdf) | [Practice 11 · Stepper motor positioning](Practice_11.pdf) |
 | --- | --- |
-| [![WinCC process display from the companion Siemens project](https://raw.githubusercontent.com/2K1nder/s7-1200-pumping-station/main/docs/hmi.png)](https://github.com/2K1nder/s7-1200-pumping-station) | [![Harmony panel design from the companion Modicon project](https://raw.githubusercontent.com/2K1nder/m241-modbus-pump-control/main/docs/hmi.png)](https://github.com/2K1nder/m241-modbus-pump-control) |
-| How should two pumps share the load as demand changes? | How do the PLC, operator panel and variable frequency drive exchange commands and feedback? |
-| [Siemens source and PID comparison](https://github.com/2K1nder/s7-1200-pumping-station) | [Modicon source and OPC UA trace](https://github.com/2K1nder/m241-modbus-pump-control) |
+| [![WinCC panel showing the active Soft_belt route for a 12 kg parcel](docs/parcel-hmi.jpg)](Practice_10.pdf) | [![Axis_1 diagnostics showing inactive Enabled, Ready and Standstill bits](docs/axis-diagnostics.png)](Practice_11.pdf) |
+| **23 pages** · WinCC Runtime, Figure 12, p. 18 | **8 pages** · Axis diagnostics, Figure 8, p. 7 |
 
-The screens above come from the companion projects. The reports below cover earlier design stages. Original team credits appear on the cover pages.
+## Practice 10 · When does RESET restart the conveyor?
 
-### Reading guide
+A Cause and Effect Matrix (CEM) controls four destination conveyors. A bag heavier than 25 kg stops the line. The **set** action takes priority over **reset**, so the operator cannot clear the stop while the bag is still overweight.
 
-| Report | Pages | Where to start |
-| --- | ---: | --- |
-| [Urban pumping station](sis2.pdf) | 16 | Page 6 for the P&ID, page 8 for the control flowchart and page 10 for the plant model boundaries. |
-| [Industrial networks · Equipment and interfaces](Industrial%20Network/SIS1.PDF) | 19 | Start with the process description on page 8, then follow the sensor, M241 controller and ATV630 drive. |
-| [Industrial networks · Control scenarios](Industrial%20Network/SIS2.pdf) | 51 | Page 17 introduces the control logic. Pages 33–49 define 14 scenarios and expected behavior. The design tables alone do not establish test results. |
+| Simulation step | Observed response |
+| --- | --- |
+| Set the weight to 26 kg | All four routes switch off. The overweight and stop indicators light up. |
+| Press RESET at 26 kg | The stop stays active. |
+| Return the weight to 15 kg and press RESET | The stop clears and the main conveyor restarts. |
 
-## Siemens S7-1200 labs
+[Table 6, p. 13](Practice_10.pdf#page=13) lists the test sequence. Figures 5–8 show the matrix, its call in OB1, the KTP700 Basic panel and the S7-PLCSIM V21 tags.
 
-### [Practice 10 · Sorting with a Cause and Effect Matrix](Practice_10.pdf)
+The parcel sorter uses a separate rule. For a **12 kg fragile parcel**, pressing Confirm selects `Soft_belt`. Releasing Confirm preserves the route until the parcel leaves the sensor. A **35 kg parcel** goes straight to inspection because it exceeds the 30 kg limit. [Parcel sorting tests, pp. 14–19](Practice_10.pdf#page=14)
 
-**23 pages · STEP 7 · WinCC Basic · S7-PLCSIM V21**
+## Practice 11 · Did the axis enable?
 
-A 26 kg bag triggers an overweight stop. What happens if the operator presses reset while the bag is still there? The stop remains active because the set input takes priority. Table 6 on page 13 gives the test sequence.
+The CPU 1214C DC/DC/DC uses pulse train output (PTO) to command a stepper drive. The `Axis_1` technology object assigns pulses to `%Q0.0` and direction to `%Q0.1`. With 6,400 pulses per revolution, each pulse represents 0.05625°. A 90° command therefore corresponds to 1,600 pulses.
 
-| Pages | Exercise | What to compare |
-| --- | --- | --- |
-| 5–7 | Luggage filtering | Matrix inputs and outputs against the block call in OB1 |
-| 8–13 | Routing to four destinations | The KTP700 screen and simulated PLC tags |
-| 14–19 | Parcel sorting | The latched route for a 12 kg fragile parcel and the inspection response for a 35 kg parcel |
+The program uses `MC_Power` and `MC_Reset` for axis control, `MC_MoveRelative` for a specified distance and `MC_MoveJog` for manual movement.
 
-### Practice 11 · Stepper motor positioning
+**Simulation result.** The project compiled and loaded into S7-PLCSIM. With `MC_Power.Enable = TRUE`, both `Status` and `Error` stayed `FALSE`. The diagnostic window displayed “OK”, but the Enabled, Ready and Standstill bits remained off. The simulation did not verify axis enable or movement. Those checks require the physical controller and drive.
 
-**8 pages · TIA Portal · Pulse train output**
-
-The report covers axis configuration, mechanics and motion control blocks. Pages 6–7 discuss the limits of the simulation. The exercise does not establish physical axis movement.
-
-[Structured Text exercises](https://github.com/2K1nder/structured-text-projects) · [Project portfolio](https://github.com/2K1nder) · [License](LICENSE)
+[Axis configuration, pp. 3–4](Practice_11.pdf#page=3) · [Online monitoring and diagnostics, pp. 6–7](Practice_11.pdf#page=6)
